@@ -24,18 +24,26 @@ const reviewRouter = require("./routs/review.js");
 const userRouter = require("./routs/user.js");
 const studentProfileRouter = require("./routs/studentProfile.js");
 
-let dbUrl = process.env.ATLASDB_URL ;
+const dbUrl = process.env.ATLASDB_URL;
+let dbConnectionPromise;
 
-main()
-    .then( () => {
-        console.log("connected to DB");
-    })
-    .catch( (err) => {
-        console.log(err);
-    });
+function connectToDatabase() {
+    if (mongoose.connection.readyState === 1) {
+        return Promise.resolve();
+    }
 
-async function main() {
-    await mongoose.connect(dbUrl);
+    if (!dbConnectionPromise) {
+        dbConnectionPromise = mongoose.connect(dbUrl)
+            .then(() => {
+                console.log("connected to DB");
+            })
+            .catch((err) => {
+                dbConnectionPromise = undefined;
+                throw err;
+            });
+    }
+
+    return dbConnectionPromise;
 }
 
 app.set("view engine","ejs");
@@ -44,6 +52,15 @@ app.use(express.urlencoded({extended:true}));
 app.use(methodOverride("_method"));
 app.engine("ejs",ejsMate);
 app.use(express.static(path.join(__dirname,"/public")));
+
+app.use(async (req, res, next) => {
+    try {
+        await connectToDatabase();
+        next();
+    } catch (err) {
+        next(err);
+    }
+});
 
 const store = MongoStore.create({
     mongoUrl : dbUrl,
@@ -241,6 +258,10 @@ app.use((err,req,res,next)=>{
 });
 
 
-app.listen(8080, () => {
-    console.log("server is listening on port 8080");
-});     
+if (require.main === module) {
+    app.listen(process.env.PORT || 8080, () => {
+        console.log(`server is listening on port ${process.env.PORT || 8080}`);
+    });
+}
+
+module.exports = app;

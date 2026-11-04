@@ -21,7 +21,7 @@
 - **Database**: MongoDB with Mongoose  
 - **Authentication**: express-session  
 - **Image Hosting**: Cloudinary  
-- **Deployment**: Render  
+- **Deployment**: Vercel or Render
 - **Architecture**: MVC (Model-View-Controller)
 
 ---
@@ -51,12 +51,23 @@ https://www.linkedin.com/feed/update/urn:li:activity:7356280463709143041/
 
 3.**Create a .env file in the root folder and add your secrets**
 4.**Run the application**
-  node app.js
+  npm start
+
+## Vercel deployment
+
+1. Import the repository into Vercel with the project root set to this directory.
+2. Leave the build command empty and use `npm start` only for local development; Vercel uses `api/index.js`.
+3. Add these environment variables in Vercel Project Settings for every environment you deploy:
+   - `ATLASDB_URL`
+   - `SECRET`
+   - `CLOUD_NAME`
+   - `CLOUD_API_KEY`
+   - `CLOUD_API_SECRET`
+4. In MongoDB Atlas, allow connections from Vercel by configuring the appropriate Network Access rule.
 
 ## 👨‍💻 Author
 **Ansh Mishra**
 📧 Email: anshmishra3721@gmail.com
 🔗 GitHub: @Ansh3721
-
 
 
