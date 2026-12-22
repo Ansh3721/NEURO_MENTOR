@@ -159,6 +159,32 @@
         </div><!-- card-body -->
       </div><!-- show-card -->
 
+      <% if (currUser && !currUser._id.equals(listing.owner._id)) { %>
+        <div class="card mt-3 p-4">
+          <h4 class="fw-bold mb-3">Book a mentoring session</h4>
+          <form action="/bookings" method="POST" class="row g-3">
+            <input type="hidden" name="listingId" value="<%= listing._id %>">
+            <div class="col-md-8">
+              <label for="scheduledAt" class="form-label">Date and time</label>
+              <input id="scheduledAt" name="scheduledAt" type="datetime-local" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label for="durationMinutes" class="form-label">Duration</label>
+              <select id="durationMinutes" name="durationMinutes" class="form-select">
+                <option value="60">60 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="90">90 minutes</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <button class="btn btn-primary" type="submit">
+                <i class="fa-solid fa-calendar-check me-1"></i>Request Booking
+              </button>
+            </div>
+          </form>
+        </div>
+      <% } %>
+
       <!-- Owner actions -->
       <% if (currUser && currUser._id.equals(listing.owner._id)) { %>
         <div class="btns mt-3">

@@ -1,0 +1,38 @@
+<% layout("layouts/boilerplate") %>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card p-4">
+      <h1 class="h3">Booking Details</h1>
+      <p><strong>Status:</strong> <%= booking.status %></p>
+      <p><strong>Scheduled:</strong> <%= new Date(booking.scheduledAt).toLocaleString() %></p>
+      <p><strong>Duration:</strong> <%= booking.durationMinutes %> minutes</p>
+      <p><strong>Student:</strong> <%= booking.student.username %></p>
+      <p><strong>Mentor:</strong> <%= booking.mentor.username %></p>
+
+      <% if (currUser && booking.mentor._id.toString() === currUser._id.toString() && booking.status === "pending") { %>
+        <form action="/bookings/<%= booking._id %>/status?_method=PATCH" method="POST" class="d-inline">
+          <input type="hidden" name="status" value="accepted">
+          <button class="btn btn-success" type="submit">Accept</button>
+        </form>
+        <form action="/bookings/<%= booking._id %>/status?_method=PATCH" method="POST" class="d-inline">
+          <input type="hidden" name="status" value="cancelled">
+          <button class="btn btn-danger" type="submit">Reject</button>
+        </form>
+      <% } %>
+
+      <% if (currUser && (booking.student._id.toString() === currUser._id.toString() || booking.mentor._id.toString() === currUser._id.toString()) && ["pending", "accepted"].includes(booking.status)) { %>
+        <form action="/bookings/<%= booking._id %>/status?_method=PATCH" method="POST" class="d-inline">
+          <input type="hidden" name="status" value="cancelled">
+          <button class="btn btn-outline-danger" type="submit">Cancel Booking</button>
+        </form>
+      <% } %>
+
+      <% if (booking.status === "accepted") { %>
+        <a class="btn btn-primary" href="/meetings/<%= booking._id %>">
+          <i class="fa-solid fa-video me-1"></i>Join Meeting
+        </a>
+      <% } %>
+    </div>
+  </div>
+</div>

@@ -40,13 +40,21 @@
         <% } else { %>
           <% if (currUser && hasStudentProfile) { %>
             <a class="btn btn-light" href="/student-profile">
-              <i class="fa-solid fa-circle-user me-1"></i>My Profile
+              <i class="fa-solid fa-circle-user me-1"></i>My Student Profile
             </a>
           <% } else { %>
             <a class="btn btn-light" href="/student-profile/new">Join as Student</a>
           <% } %>
           <a href="/wallet" class="btn btn-light">
             <i class="fa-solid fa-wallet me-1"></i>Wallet
+          </a>
+          <a href="/bookings" class="btn btn-light">
+            <i class="fa-solid fa-calendar-check me-1"></i>Bookings
+            <% if (incomingPendingBookings > 0) { %>
+              <span class="badge text-bg-danger ms-1"><%= incomingPendingBookings %> pending</span>
+            <% } else if (outgoingPendingBookings > 0) { %>
+              <span class="badge text-bg-warning ms-1"><%= outgoingPendingBookings %> requested</span>
+            <% } %>
           </a>
           <a href="/logout" class="btn btn-primary">Log Out</a>
         <% } %>

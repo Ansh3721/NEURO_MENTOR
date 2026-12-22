@@ -4,6 +4,7 @@ if(process.env.NODE_ENV != 'production'){
 
 const express = require("express");
 const app = express();
+const http = require("http");
 const mongoose = require("mongoose");
 const  path = require("path");
 const methodOverride = require("method-override");
@@ -23,6 +24,11 @@ const listingRouter = require("./routs/listing.js");
 const reviewRouter = require("./routs/review.js");
 const userRouter = require("./routs/user.js");
 const studentProfileRouter = require("./routs/studentProfile.js");
+const bookingRouter = require("./routs/booking.js");
+const meetingRouter = require("./routs/meeting.js");
+const setupVideoSocket = require("./socket/videoSocket.js");
+
+const httpServer = http.createServer(app);
 
 const dbUrl = process.env.ATLASDB_URL;
 let dbConnectionPromise;
@@ -87,7 +93,8 @@ const sessionOptions = {
 };
 
 
-app.use(session(sessionOptions));
+const sessionMiddleware = session(sessionOptions);
+app.use(sessionMiddleware);
 app.use(flash());
 
 app.use(passport.initialize());
@@ -96,10 +103,13 @@ passport.use(new LocalStrategy(User.authenticate()));
 passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
 
+setupVideoSocket(httpServer, sessionMiddleware);
+
 app.use((req,res,next)=>{
     res.locals.success = req.flash("success");
     res.locals.error = req.flash("error");
     res.locals.currUser = req.user ;
+    res.locals.socketUrl = (process.env.PUBLIC_APP_URL || "").replace(/\/$/, "");
     next();
 });
 
@@ -109,9 +119,12 @@ app.use(async (req, res, next) => {
     res.locals.userListingId = null;
     res.locals.hasStudentProfile = false;
     res.locals.studentProfileId = null;
+    res.locals.incomingPendingBookings = 0;
+    res.locals.outgoingPendingBookings = 0;
     try {
         if (req.user) {
             const Listing = require('./models/listing');
+            const Booking = require('./models/booking');
             const existingListing = await Listing.findOne({ owner: req.user._id }).select('_id');
             if (existingListing) {
                 res.locals.hasListing = true;
@@ -123,6 +136,15 @@ app.use(async (req, res, next) => {
                 res.locals.hasStudentProfile = true;
                 res.locals.studentProfileId = existingProfile._id;
             }
+
+            res.locals.incomingPendingBookings = await Booking.countDocuments({
+                mentor: req.user._id,
+                status: 'pending',
+            });
+            res.locals.outgoingPendingBookings = await Booking.countDocuments({
+                student: req.user._id,
+                status: 'pending',
+            });
         }
     } catch (e) {
         console.error('Error checking user profile state:', e && e.message);
@@ -236,9 +258,20 @@ app.get('/wallet', async (req, res) => {
     });
 });
 
+app.get("/meetings/:bookingId", (req, res) => {
+    if (!req.isAuthenticated()) {
+        req.session.redirectUrl = req.originalUrl;
+        req.flash("error", "You must be logged in to join a meeting.");
+        return res.redirect("/login");
+    }
+    res.render("meetings/video.ejs", { bookingId: req.params.bookingId });
+});
+
 app.use ("/listings" , listingRouter);
 app.use ("/listings/:id/stu_problem",reviewRouter);
 app.use("/student-profile", studentProfileRouter);
+app.use("/bookings", bookingRouter);
+app.use("/api/meetings", meetingRouter);
 app.use("/",userRouter);
 
 app.use((req, res, next) => {
@@ -259,7 +292,7 @@ app.use((err,req,res,next)=>{
 
 
 if (require.main === module) {
-    app.listen(process.env.PORT || 8080, () => {
+    httpServer.listen(process.env.PORT || 8080, () => {
         console.log(`server is listening on port ${process.env.PORT || 8080}`);
     });
 }

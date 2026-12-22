@@ -50,6 +50,15 @@ https://www.linkedin.com/feed/update/urn:li:activity:7356280463709143041/
   npm install
 
 3.**Create a .env file in the root folder and add your secrets**
+
+For WebRTC connectivity, configure these optional variables:
+
+- `PUBLIC_STUN_SERVER` - STUN URL (defaults to `stun:stun.l.google.com:19302`)
+- `PUBLIC_TURN_SERVER` - TURN URL, for example `turn:turn.example.com:3478`
+- `PUBLIC_TURN_USERNAME` - TURN credential username
+- `PUBLIC_TURN_CREDENTIAL` - TURN credential secret
+
+TURN credentials are needed by browsers and therefore are client-visible. Use short-lived credentials when your TURN provider supports them.
 4.**Run the application**
   npm start
 

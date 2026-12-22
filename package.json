@@ -30,6 +30,8 @@
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
     "passport-local-mongoose": "^8.0.0",
-    "qs": "^6.15.2"
+    "qs": "^6.15.2",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4"
   }
 }

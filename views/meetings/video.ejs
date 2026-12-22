@@ -1,0 +1,59 @@
+<% layout("layouts/boilerplate") %>
+
+<main class="meeting-page" data-meeting-page data-booking-id="<%= bookingId %>">
+  <section class="meeting-shell">
+    <header class="meeting-header">
+      <div>
+        <span class="meeting-eyebrow">Neuro Mentor Meeting</span>
+        <h1>Video session</h1>
+      </div>
+      <div class="meeting-status" data-meeting-status>
+        <span class="status-dot"></span>
+        <span data-status-text>Connecting</span>
+      </div>
+    </header>
+
+    <div class="meeting-alert" data-meeting-alert hidden></div>
+
+    <div class="video-grid">
+      <article class="video-panel">
+        <video data-local-video autoplay playsinline muted></video>
+        <div class="video-placeholder" data-local-placeholder>
+          <i class="fa-solid fa-user"></i>
+          <span>Starting camera...</span>
+        </div>
+        <div class="participant-label">
+          <span>You</span>
+          <small data-local-role>Participant</small>
+        </div>
+      </article>
+
+      <article class="video-panel">
+        <video data-remote-video autoplay playsinline></video>
+        <div class="video-placeholder" data-remote-placeholder>
+          <i class="fa-solid fa-user-group"></i>
+          <span>Waiting for participant...</span>
+        </div>
+        <div class="participant-label">
+          <span data-remote-name>Remote participant</span>
+          <small data-remote-role>Participant</small>
+        </div>
+      </article>
+    </div>
+
+    <footer class="meeting-controls" aria-label="Meeting controls">
+      <button class="meeting-control" type="button" data-toggle-microphone aria-pressed="false">
+        <i class="fa-solid fa-microphone"></i>
+        <span>Mute</span>
+      </button>
+      <button class="meeting-control" type="button" data-toggle-camera aria-pressed="false">
+        <i class="fa-solid fa-video"></i>
+        <span>Camera off</span>
+      </button>
+      <button class="meeting-control meeting-control-danger" type="button" data-leave-meeting>
+        <i class="fa-solid fa-phone-slash"></i>
+        <span>Leave</span>
+      </button>
+    </footer>
+  </section>
+</main>
