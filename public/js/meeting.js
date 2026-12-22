@@ -39,6 +39,7 @@
     let queuedCandidates = [];
     let socket = null;
     let iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+    let turnConfigured = false;
 
     function showError(message) {
         alertBox.textContent = message;
@@ -91,7 +92,7 @@
             } else if (state === 'disconnected') {
                 setStatus('Connection interrupted');
             } else if (state === 'failed') {
-                showError('WebRTC connection failed. A TURN server may be required.');
+                showIceFailure();
             } else if (state === 'closed') {
                 setStatus('Meeting ended');
             }
@@ -99,11 +100,17 @@
 
         peerConnection.oniceconnectionstatechange = () => {
             if (peerConnection.iceConnectionState === 'failed') {
-                showError('ICE connectivity failed. Check network and TURN configuration.');
+                showIceFailure();
             }
         };
 
         return peerConnection;
+    }
+
+    function showIceFailure() {
+        showError(turnConfigured
+            ? 'ICE connectivity failed. Check TURN server reachability and credentials.'
+            : 'A direct connection could not be established. Configure a TURN relay on the Vercel app to connect across restrictive networks.');
     }
 
     async function getLocalMedia() {
@@ -330,6 +337,7 @@
             if (Array.isArray(meeting.iceServers) && meeting.iceServers.length > 0) {
                 iceServers = meeting.iceServers;
             }
+            turnConfigured = meeting.turnConfigured === true;
             localRole.textContent = meeting.role === 'student' ? 'Student' : 'Mentor';
             remoteName.textContent = meeting.role === 'student'
                 ? meeting.participants.mentor.name

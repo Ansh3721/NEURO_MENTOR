@@ -7,15 +7,46 @@ function getIceServers() {
     const stunServer = process.env.PUBLIC_STUN_SERVER || "stun:stun.l.google.com:19302";
     const iceServers = [{ urls: stunServer }];
 
-    if (process.env.PUBLIC_TURN_SERVER && process.env.PUBLIC_TURN_USERNAME) {
+    if (process.env.PUBLIC_TURN_SERVERS) {
+        let configuredTurnServers;
+        try {
+            configuredTurnServers = JSON.parse(process.env.PUBLIC_TURN_SERVERS);
+        } catch (error) {
+            throw new Error("PUBLIC_TURN_SERVERS must contain a valid JSON array.");
+        }
+
+        if (!Array.isArray(configuredTurnServers)) {
+            throw new Error("PUBLIC_TURN_SERVERS must contain a JSON array.");
+        }
+
+        for (const server of configuredTurnServers) {
+            const urls = Array.isArray(server?.urls) ? server.urls : [server?.urls];
+            if (
+                !server ||
+                urls.length === 0 ||
+                urls.some((url) => typeof url !== "string" || (!url.startsWith("turn:") && !url.startsWith("turns:"))) ||
+                !server.username ||
+                !server.credential
+            ) {
+                throw new Error("Each PUBLIC_TURN_SERVERS entry needs urls, username, and credential.");
+            }
+            iceServers.push(server);
+        }
+    } else if (process.env.PUBLIC_TURN_SERVER && process.env.PUBLIC_TURN_USERNAME && process.env.PUBLIC_TURN_CREDENTIAL) {
         iceServers.push({
             urls: process.env.PUBLIC_TURN_SERVER,
             username: process.env.PUBLIC_TURN_USERNAME,
-            credential: process.env.PUBLIC_TURN_CREDENTIAL || "",
+            credential: process.env.PUBLIC_TURN_CREDENTIAL,
         });
     }
 
-    return iceServers;
+    return {
+        iceServers,
+        turnConfigured: iceServers.some((server) => {
+            const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+            return urls.some((url) => url.startsWith("turn:") || url.startsWith("turns:"));
+        }),
+    };
 }
 
 module.exports.getMeeting = async (req, res) => {
@@ -42,6 +73,7 @@ module.exports.getMeeting = async (req, res) => {
     const studentProfile = await StudentProfile.findOne({ owner: booking.student._id });
     const role = userId === studentId ? "student" : "mentor";
 
+    const iceConfiguration = getIceServers();
     res.json({
         roomId: booking.roomId,
         bookingId: booking._id.toString(),
@@ -52,7 +84,8 @@ module.exports.getMeeting = async (req, res) => {
             userId: req.user._id,
             role,
         }),
-        iceServers: getIceServers(),
+        iceServers: iceConfiguration.iceServers,
+        turnConfigured: iceConfiguration.turnConfigured,
         scheduledAt: booking.scheduledAt,
         durationMinutes: booking.durationMinutes,
         participants: {
@@ -65,3 +98,5 @@ module.exports.getMeeting = async (req, res) => {
         },
     });
 };
+
+module.exports.getIceServers = getIceServers;

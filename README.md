@@ -59,6 +59,9 @@ For WebRTC connectivity, configure these optional variables:
 - `PUBLIC_TURN_CREDENTIAL` - TURN credential secret
 
 TURN credentials are needed by browsers and therefore are client-visible. Use short-lived credentials when your TURN provider supports them.
+- `PUBLIC_TURN_SERVERS` - optional JSON array for multiple TURN servers, e.g. `[{"urls":["turn:turn.example.com:3478","turns:turn.example.com:5349"],"username":"user","credential":"password"}]`
+
+Set the TURN variables on **Vercel**, because the protected meeting API runs there and returns ICE server configuration to both browsers. STUN alone does not relay media; configure a TURN provider for users on restrictive networks.
 
 ### Vercel Socket.IO deployment
 
