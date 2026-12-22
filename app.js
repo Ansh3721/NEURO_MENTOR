@@ -27,6 +27,7 @@ const userRouter = require("./routs/user.js");
 const studentProfileRouter = require("./routs/studentProfile.js");
 const bookingRouter = require("./routs/booking.js");
 const meetingRouter = require("./routs/meeting.js");
+const notificationRouter = require("./routs/notification.js");
 const setupVideoSocket = require("./socket/videoSocket.js");
 
 const httpServer = http.createServer(app);
@@ -116,7 +117,9 @@ app.use((req,res,next)=>{
     res.locals.socketUrl = (
         process.env.SOCKET_SERVER_URL ||
         process.env.PUBLIC_APP_URL ||
-        ""
+        (process.env.NODE_ENV === "production"
+            ? "https://neuro-mentor-7zgw.onrender.com"
+            : "")
     ).replace(/\/$/, "");
     next();
 });
@@ -129,10 +132,13 @@ app.use(async (req, res, next) => {
     res.locals.studentProfileId = null;
     res.locals.incomingPendingBookings = 0;
     res.locals.outgoingPendingBookings = 0;
+    res.locals.notifications = [];
+    res.locals.unreadNotifications = 0;
     try {
         if (req.user) {
             const Listing = require('./models/listing');
             const Booking = require('./models/booking');
+            const Notification = require('./models/notification');
             const existingListing = await Listing.findOne({ owner: req.user._id }).select('_id');
             if (existingListing) {
                 res.locals.hasListing = true;
@@ -152,6 +158,14 @@ app.use(async (req, res, next) => {
             res.locals.outgoingPendingBookings = await Booking.countDocuments({
                 student: req.user._id,
                 status: 'pending',
+            });
+
+            res.locals.notifications = await Notification.find({ recipient: req.user._id })
+                .sort({ createdAt: -1 })
+                .limit(8);
+            res.locals.unreadNotifications = await Notification.countDocuments({
+                recipient: req.user._id,
+                read: false,
             });
         }
     } catch (e) {
@@ -280,6 +294,7 @@ app.use ("/listings/:id/stu_problem",reviewRouter);
 app.use("/student-profile", studentProfileRouter);
 app.use("/bookings", bookingRouter);
 app.use("/api/meetings", meetingRouter);
+app.use("/api/notifications", notificationRouter);
 app.use("/",userRouter);
 
 app.use((req, res, next) => {

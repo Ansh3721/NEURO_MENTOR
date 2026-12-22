@@ -4,6 +4,8 @@
     const page = document.querySelector('[data-meeting-page]');
     if (!page) return;
 
+    document.body.classList.add('meeting-active');
+
     const bookingId = page.dataset.bookingId;
     const alertBox = page.querySelector('[data-meeting-alert]');
     const status = page.querySelector('[data-meeting-status]');
@@ -17,11 +19,17 @@
     const remotePlaceholder = page.querySelector('[data-remote-placeholder]');
     const microphoneButton = page.querySelector('[data-toggle-microphone]');
     const cameraButton = page.querySelector('[data-toggle-camera]');
+    const screenButton = page.querySelector('[data-toggle-screen]');
     const leaveButton = page.querySelector('[data-leave-meeting]');
+    const chatForm = page.querySelector('[data-chat-form]');
+    const chatInput = page.querySelector('[data-chat-input]');
+    const chatMessages = page.querySelector('[data-chat-messages]');
 
     let localStream = null;
     let peerConnection = null;
     let remoteStream = null;
+    let screenStream = null;
+    let cameraVideoTrack = null;
     let role = null;
     let roomId = null;
     let microphoneEnabled = true;
@@ -104,6 +112,7 @@
                 audio: true,
                 video: { facingMode: 'user' },
             });
+            cameraVideoTrack = localStream.getVideoTracks()[0] || null;
             localVideo.srcObject = localStream;
             localPlaceholder.hidden = true;
             return true;
@@ -189,6 +198,7 @@
     }
 
     function cleanupMedia() {
+        stopScreenShare(false);
         if (localStream) {
             localStream.getTracks().forEach((track) => track.stop());
             localStream = null;
@@ -207,6 +217,101 @@
         queuedCandidates = [];
         localVideo.srcObject = null;
         remoteVideo.srcObject = null;
+    }
+
+    function appendChatMessage(message, senderRole, sentAt, own = false) {
+        const item = document.createElement('div');
+        item.className = 'chat-message';
+        item.dataset.own = String(own);
+
+        const sender = document.createElement('strong');
+        sender.textContent = own
+            ? 'You'
+            : senderRole === 'student'
+                ? 'Student'
+                : 'Mentor';
+
+        const text = document.createElement('span');
+        text.textContent = message;
+        item.append(sender, text);
+        chatMessages.appendChild(item);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    async function startScreenShare() {
+        if (!navigator.mediaDevices?.getDisplayMedia) {
+            showError('Screen sharing is not supported by this browser.');
+            return;
+        }
+
+        try {
+            screenStream = await navigator.mediaDevices.getDisplayMedia({
+                video: true,
+                audio: false,
+            });
+            const screenTrack = screenStream.getVideoTracks()[0];
+            if (!screenTrack) {
+                throw new Error('No screen track was available.');
+            }
+
+            localVideo.srcObject = screenStream;
+            localPlaceholder.hidden = true;
+
+            if (peerConnection) {
+                const sender = peerConnection
+                    .getSenders()
+                    .find((videoSender) => videoSender.track?.kind === 'video');
+                if (sender) {
+                    await sender.replaceTrack(screenTrack);
+                }
+            }
+
+            screenButton.setAttribute('aria-pressed', 'true');
+            screenButton.querySelector('span').textContent = 'Stop sharing';
+            screenButton.querySelector('i').className = 'fa-solid fa-display';
+            setStatus('You are sharing your screen', 'connected');
+            socket?.emit('screen-share-state', { bookingId, sharing: true });
+
+            screenTrack.addEventListener('ended', () => stopScreenShare(true), { once: true });
+        } catch (error) {
+            if (error?.name !== 'NotAllowedError') {
+                showError(`Screen sharing failed: ${error.message}`);
+            }
+        }
+    }
+
+    async function stopScreenShare(notify = true) {
+        if (screenStream) {
+            screenStream.getTracks().forEach((track) => track.stop());
+            screenStream = null;
+        }
+
+        if (peerConnection && cameraVideoTrack) {
+            const sender = peerConnection
+                .getSenders()
+                .find((videoSender) => videoSender.track?.kind === 'video');
+            if (sender) {
+                try {
+                    await sender.replaceTrack(cameraVideoTrack.enabled ? cameraVideoTrack : null);
+                } catch (_) {
+                    // The peer connection may already be closed during cleanup.
+                }
+            }
+        }
+
+        if (localStream) {
+            localVideo.srcObject = localStream;
+            localPlaceholder.hidden = cameraEnabled;
+        }
+
+        screenButton?.setAttribute('aria-pressed', 'false');
+        if (screenButton) {
+            screenButton.querySelector('span').textContent = 'Share screen';
+        }
+        if (notify) {
+            socket?.emit('screen-share-state', { bookingId, sharing: false });
+            setStatus('Screen sharing stopped', 'connected');
+        }
     }
 
     async function loadMeeting() {
@@ -232,7 +337,7 @@
             remoteRole.textContent = meeting.role === 'student' ? 'Mentor' : 'Student';
 
             role = meeting.role;
-            socket = window.NeuroMentorSocket.connect();
+            socket = window.NeuroMentorSocket.connect(meeting.meetingToken);
             socket.on('connect_error', (error) => {
                 showError(
                     `Meeting signaling server unavailable: ${error.message}. ` +
@@ -278,6 +383,19 @@
             socket.on('webrtc-offer', handleOffer);
             socket.on('webrtc-answer', handleAnswer);
             socket.on('ice-candidate', handleIceCandidate);
+            socket.on('chat-message', ({ role: senderRole, message, sentAt }) => {
+                appendChatMessage(message, senderRole, sentAt, false);
+            });
+            socket.on('screen-share-state', ({ role: senderRole, sharing }) => {
+                if (senderRole === role) return;
+                setStatus(
+                    sharing
+                        ? `${senderRole === 'student' ? 'Student' : 'Mentor'} is sharing their screen`
+                        : 'Screen sharing stopped',
+                    sharing ? 'connected' : 'connecting'
+                );
+                remotePlaceholder.hidden = sharing;
+            });
             socket.on('meeting-error', ({ message }) => showError(message));
             socket.on('disconnect', (reason) => {
                 setStatus('Signal disconnected', 'error');
@@ -329,18 +447,46 @@
         localPlaceholder.hidden = cameraEnabled;
     });
 
+    screenButton.addEventListener('click', () => {
+        if (screenStream) {
+            stopScreenShare(true);
+        } else {
+            startScreenShare();
+        }
+    });
+
+    chatForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const message = chatInput.value.trim();
+        if (!message) return;
+
+        socket?.emit('chat-message', {
+            bookingId,
+            message,
+        });
+        appendChatMessage(message, role, new Date().toISOString(), true);
+        chatInput.value = '';
+        chatInput.focus();
+    });
+
     leaveButton.addEventListener('click', () => {
         if (socket) {
             socket.emit('leave-room');
             socket.off('webrtc-offer', handleOffer);
             socket.off('webrtc-answer', handleAnswer);
             socket.off('ice-candidate', handleIceCandidate);
+            socket.off('chat-message');
+            socket.off('screen-share-state');
         }
         cleanupMedia();
+        document.body.classList.remove('meeting-active');
         window.NeuroMentorSocket.disconnect();
         window.location.href = `/bookings/${bookingId}`;
     });
 
     window.addEventListener('beforeunload', cleanupMedia);
+    window.addEventListener('pagehide', () => {
+        document.body.classList.remove('meeting-active');
+    });
     loadMeeting();
 })();

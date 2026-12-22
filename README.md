@@ -70,6 +70,11 @@ Set these variables on Vercel:
 - `PUBLIC_APP_URL=https://your-vercel-app.example.com`
 - `FRONTEND_URL=https://your-vercel-app.example.com`
 
+This deployment uses:
+
+- Frontend: `https://neuro-mentor.vercel.app`
+- Signaling host: `https://neuro-mentor-7zgw.onrender.com`
+
 Set `FRONTEND_URL` on the Socket.IO host to the Vercel frontend URL. Use the same MongoDB and session secret on both hosts.
 
 Start the dedicated signaling host with:

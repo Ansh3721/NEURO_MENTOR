@@ -1,6 +1,7 @@
 const Booking = require("../models/booking");
 const Listing = require("../models/listing");
 const ExpressError = require("../utils/ExpressError");
+const Notification = require("../models/notification");
 
 module.exports.create = async (req, res) => {
     const { listingId, scheduledAt, durationMinutes } = req.body;
@@ -38,6 +39,21 @@ module.exports.create = async (req, res) => {
         status: "pending",
     });
     await booking.save();
+
+    await Notification.create({
+        recipient: listing.owner._id,
+        title: "New meeting request",
+        message: `${req.user.username || "A student"} requested a mentoring session for ${new Date(scheduledAt).toLocaleString()}.`,
+        type: "booking_requested",
+        link: `/bookings/${booking._id}`,
+    });
+    await Notification.create({
+        recipient: req.user._id,
+        title: "Meeting request sent",
+        message: `Your request to ${listing.name || "the mentor"} is waiting for acceptance.`,
+        type: "booking_requested",
+        link: `/bookings/${booking._id}`,
+    });
 
     req.flash("success", "Booking request sent.");
     res.redirect(`/bookings/${booking._id}`);
@@ -107,6 +123,28 @@ module.exports.updateStatus = async (req, res) => {
 
     booking.status = status;
     await booking.save();
+
+    if (status === "accepted") {
+        await Notification.create({
+            recipient: booking.student,
+            title: "Meeting accepted",
+            message: "Your mentor accepted the scheduled meeting.",
+            type: "booking_accepted",
+            link: `/bookings/${booking._id}`,
+        });
+    } else {
+        const cancelledByMentor = isMentor;
+        const recipient = cancelledByMentor ? booking.student : booking.mentor;
+        await Notification.create({
+            recipient,
+            title: cancelledByMentor ? "Meeting rejected" : "Meeting cancelled",
+            message: cancelledByMentor
+                ? "The mentor rejected or cancelled the meeting request."
+                : "The student cancelled the meeting.",
+            type: cancelledByMentor ? "booking_rejected" : "booking_cancelled",
+            link: `/bookings/${booking._id}`,
+        });
+    }
     req.flash("success", `Booking ${status}.`);
     res.redirect(`/bookings/${booking._id}`);
 };

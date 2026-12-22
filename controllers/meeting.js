@@ -1,6 +1,7 @@
 const Booking = require("../models/booking");
 const StudentProfile = require("../models/studentProfile");
 const ExpressError = require("../utils/ExpressError");
+const { createMeetingToken } = require("../utils/meetingToken");
 
 function getIceServers() {
     const stunServer = process.env.PUBLIC_STUN_SERVER || "stun:stun.l.google.com:19302";
@@ -46,6 +47,11 @@ module.exports.getMeeting = async (req, res) => {
         bookingId: booking._id.toString(),
         role,
         status: booking.status,
+        meetingToken: createMeetingToken({
+            bookingId: booking._id,
+            userId: req.user._id,
+            role,
+        }),
         iceServers: getIceServers(),
         scheduledAt: booking.scheduledAt,
         durationMinutes: booking.durationMinutes,

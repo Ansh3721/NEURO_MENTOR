@@ -1,15 +1,20 @@
 .meeting-page {
-  min-height: calc(100vh - 180px);
+  height: 100dvh;
+  min-height: 0;
   display: grid;
-  align-items: center;
-  padding: 2rem 0;
+  align-items: stretch;
+  padding: 0.75rem;
 }
 
 .meeting-shell {
   width: 100%;
-  max-width: 1180px;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   margin: 0 auto;
-  padding: 1.25rem;
+  padding: 1rem;
   border: 1px solid rgba(148, 163, 184, 0.2);
   border-radius: 24px;
   background: #0f172a;
@@ -72,11 +77,117 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
+  min-height: 0;
+  height: 100%;
+}
+
+.meeting-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.meeting-active {
+  overflow: hidden;
+}
+
+.meeting-active .navbar,
+.meeting-active footer,
+.meeting-active > .container > .alert {
+  display: none;
+}
+
+.meeting-active > .container {
+  max-width: none;
+  width: 100%;
+  height: 100dvh;
+  padding: 0;
+}
+
+.meeting-chat {
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 18px;
+  background: #1e293b;
+}
+
+.meeting-chat header {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.meeting-chat h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.chat-messages {
+  overflow-y: auto;
+  padding: 0.75rem;
+}
+
+.chat-message {
+  max-width: 88%;
+  margin-bottom: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 12px;
+  background: #334155;
+  font-size: 0.875rem;
+  word-break: break-word;
+}
+
+.chat-message[data-own="true"] {
+  margin-left: auto;
+  background: #4f46e5;
+}
+
+.chat-message strong {
+  display: block;
+  margin-bottom: 0.15rem;
+  color: #cbd5e1;
+  font-size: 0.72rem;
+}
+
+.chat-message[data-own="true"] strong {
+  color: #e0e7ff;
+}
+
+.chat-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.chat-form input {
+  min-width: 0;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 999px;
+  padding: 0.65rem 0.85rem;
+  background: #0f172a;
+  color: #fff;
+  outline: none;
+}
+
+.chat-form button {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: #4f46e5;
+  color: #fff;
 }
 
 .video-panel {
   position: relative;
-  min-height: 420px;
+  min-height: 0;
+  height: 100%;
   overflow: hidden;
   border-radius: 18px;
   background: #1e293b;
@@ -85,9 +196,10 @@
 .video-panel video {
   width: 100%;
   height: 100%;
-  min-height: 420px;
+  min-height: 0;
+  height: 100%;
   display: block;
-  object-fit: cover;
+  object-fit: contain;
   background: #1e293b;
 }
 
@@ -126,7 +238,7 @@
   display: flex;
   justify-content: center;
   gap: 0.75rem;
-  margin-top: 1.25rem;
+  margin-top: 0.75rem;
 }
 
 .meeting-control {
@@ -156,25 +268,68 @@
   background: #b91c1c;
 }
 
+@media (max-width: 991.98px) {
+  .meeting-content {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) 220px;
+  }
+
+  .meeting-chat {
+    min-height: 0;
+    height: 220px;
+  }
+}
+
 @media (max-width: 767.98px) {
   .meeting-page {
-    padding: 1rem 0;
+    padding: 0.25rem;
+  }
+
+  .meeting-shell {
+    border-radius: 14px;
+    padding: 0.6rem;
+  }
+
+  .meeting-header {
+    margin-bottom: 0.4rem;
+  }
+
+  .meeting-header h1 {
+    font-size: 1rem;
   }
 
   .video-grid {
     grid-template-columns: 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .meeting-content {
+    grid-template-rows: minmax(0, 1fr) 180px;
+  }
+
+  .meeting-content {
+    grid-template-columns: 1fr;
+  }
+
+  .meeting-chat {
+    height: 180px;
   }
 
   .video-panel,
   .video-panel video {
-    min-height: 260px;
+    min-height: 0;
   }
 
   .meeting-controls {
-    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.45rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
   }
 
   .meeting-control {
-    min-width: 96px;
+    min-width: 72px;
+    padding: 0.55rem 0.65rem;
+    font-size: 0.78rem;
   }
 }

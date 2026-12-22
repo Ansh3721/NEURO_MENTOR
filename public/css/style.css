@@ -2299,8 +2299,117 @@ body {
   }
 }
 
+/* Real-time notification dropdown */
+.notification-dropdown {
+  position: relative;
+}
 
+.notification-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  padding: 0 5px;
+  font-size: 0.66rem !important;
+}
 
+.notification-menu {
+  width: min(380px, calc(100vw - 24px));
+  max-height: 480px;
+  border: 1px solid var(--nm-border);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
+}
 
+.notification-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--nm-border-light);
+}
+
+.notification-header button {
+  border: 0;
+  background: transparent;
+  color: var(--nm-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.notification-list {
+  max-height: 390px;
+  overflow-y: auto;
+}
+
+.notification-item {
+  display: grid;
+  gap: 0.18rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--nm-border-light);
+  color: var(--nm-text);
+  text-decoration: none;
+}
+
+.notification-item:hover {
+  background: var(--nm-primary-xlight);
+  color: var(--nm-text);
+}
+
+.notification-item.is-unread {
+  background: rgba(99, 102, 241, 0.07);
+  box-shadow: inset 3px 0 0 var(--nm-primary);
+}
+
+.notification-item strong {
+  font-size: 0.92rem;
+}
+
+.notification-item span {
+  color: var(--nm-text-muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.notification-item small {
+  color: var(--nm-text-light);
+  font-size: 0.72rem;
+}
+
+.notification-empty {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: var(--nm-text-muted);
+}
+
+.notification-toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1090;
+  width: min(360px, calc(100vw - 2rem));
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  border-radius: 12px;
+  background: var(--nm-white);
+  color: var(--nm-text);
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.22);
+  cursor: pointer;
+}
+
+.notification-toast strong {
+  color: var(--nm-primary-dark);
+}
+
+.notification-toast span {
+  color: var(--nm-text-muted);
+  font-size: 0.82rem;
+}
 
 

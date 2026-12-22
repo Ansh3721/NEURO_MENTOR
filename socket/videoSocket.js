@@ -2,19 +2,28 @@ const { Server } = require("socket.io");
 const passport = require("passport");
 const mongoose = require("mongoose");
 const Booking = require("../models/booking");
+const Notification = require("../models/notification");
+const { verifyMeetingToken } = require("../utils/meetingToken");
 
 function getAllowedOrigins() {
     const origins = new Set([
         "http://localhost:8080",
         "http://127.0.0.1:8080",
+        "https://neuro-mentor.vercel.app",
+        "https://neuro-mentor-7zgw.onrender.com",
     ]);
 
     for (const value of [
         process.env.FRONTEND_URL,
         process.env.PUBLIC_APP_URL,
+        process.env.SOCKET_ALLOWED_ORIGINS,
     ]) {
         if (typeof value === "string" && value.trim()) {
-            origins.add(value.trim().replace(/\/$/, ""));
+            for (const origin of value.split(",")) {
+                if (origin.trim()) {
+                    origins.add(origin.trim().replace(/\/$/, ""));
+                }
+            }
         }
     }
 
@@ -31,7 +40,16 @@ function setupVideoSocket(httpServer, sessionMiddleware) {
 
     const io = new Server(httpServer, {
         cors: {
-            origin: getAllowedOrigins(),
+            origin: (origin, callback) => {
+                const allowed = getAllowedOrigins();
+                const isVercelApp = typeof origin === "string" &&
+                    /^https:\/\/([a-z0-9-]+\.)*vercel\.app$/i.test(origin);
+                if (!origin || allowed.includes(origin) || isVercelApp) {
+                    callback(null, true);
+                    return;
+                }
+                callback(new Error("Origin not allowed."));
+            },
             methods: ["GET", "POST"],
             credentials: true,
         },
@@ -43,15 +61,22 @@ function setupVideoSocket(httpServer, sessionMiddleware) {
     io.engine.use(passport.session());
 
     io.use((socket, next) => {
-        if (!socket.request.user) {
-            return next(new Error("Authentication required."));
+        try {
+            const meetingToken = socket.handshake.auth?.meetingToken;
+            const tokenPayload = verifyMeetingToken(meetingToken);
+            socket.data.auth = tokenPayload;
+            next();
+        } catch (error) {
+            return next(new Error(error.message));
         }
-        next();
     });
 
     async function authorizeBooking(socket, bookingId) {
         if (!mongoose.isValidObjectId(bookingId)) {
             throw new Error("Invalid booking ID.");
+        }
+        if (socket.data.auth.bookingId !== String(bookingId)) {
+            throw new Error("Meeting authorization does not match this booking.");
         }
 
         const booking = await Booking.findById(bookingId).select("_id roomId status student mentor");
@@ -62,7 +87,7 @@ function setupVideoSocket(httpServer, sessionMiddleware) {
             throw new Error("Meeting is not eligible.");
         }
 
-        const userId = socket.request.user._id.toString();
+        const userId = socket.data.auth.userId;
         const role = booking.student.equals(userId)
             ? "student"
             : booking.mentor.equals(userId)
@@ -71,6 +96,9 @@ function setupVideoSocket(httpServer, sessionMiddleware) {
 
         if (!role) {
             throw new Error("You are not authorized to join this meeting.");
+        }
+        if (socket.data.auth.role !== role) {
+            throw new Error("Invalid meeting role.");
         }
 
         return { booking, role };
@@ -103,6 +131,17 @@ function setupVideoSocket(httpServer, sessionMiddleware) {
                 socket.data.bookingId = bookingId;
                 await socket.join(roomId);
                 socket.to(roomId).emit("user-joined", { role });
+
+                if (peerRole) {
+                    const recipientId = role === "student" ? booking.mentor : booking.student;
+                    await Notification.create({
+                        recipient: recipientId,
+                        title: "Participant joined the meeting",
+                        message: `${role === "student" ? "The student" : "The mentor"} joined the live meeting.`,
+                        type: "meeting_joined",
+                        link: `/meetings/${bookingId}`,
+                    });
+                }
 
                 if (typeof acknowledge === "function") {
                     acknowledge({
@@ -148,6 +187,28 @@ function setupVideoSocket(httpServer, sessionMiddleware) {
 
         socket.on("leave-room", () => {
             leaveRoom(socket);
+        });
+
+        socket.on("chat-message", ({ bookingId, message } = {}) => {
+            if (socket.data.bookingId !== bookingId || !socket.data.roomId) return;
+            if (typeof message !== "string") return;
+
+            const cleanMessage = message.trim().slice(0, 1000);
+            if (!cleanMessage) return;
+
+            socket.to(socket.data.roomId).emit("chat-message", {
+                role: socket.data.role,
+                message: cleanMessage,
+                sentAt: new Date().toISOString(),
+            });
+        });
+
+        socket.on("screen-share-state", ({ bookingId, sharing } = {}) => {
+            if (socket.data.bookingId !== bookingId || !socket.data.roomId) return;
+            socket.to(socket.data.roomId).emit("screen-share-state", {
+                role: socket.data.role,
+                sharing: Boolean(sharing),
+            });
         });
 
         socket.on("disconnect", (reason) => {

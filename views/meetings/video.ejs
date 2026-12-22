@@ -15,7 +15,8 @@
 
     <div class="meeting-alert" data-meeting-alert hidden></div>
 
-    <div class="video-grid">
+    <div class="meeting-content">
+      <div class="video-grid">
       <article class="video-panel">
         <video data-local-video autoplay playsinline muted></video>
         <div class="video-placeholder" data-local-placeholder>
@@ -39,6 +40,21 @@
           <small data-remote-role>Participant</small>
         </div>
       </article>
+      </div>
+
+      <aside class="meeting-chat" data-chat-panel>
+        <header>
+          <h2>Meeting chat</h2>
+        </header>
+        <div class="chat-messages" data-chat-messages aria-live="polite"></div>
+        <form class="chat-form" data-chat-form>
+          <label class="visually-hidden" for="meeting-chat-input">Chat message</label>
+          <input id="meeting-chat-input" data-chat-input maxlength="1000" autocomplete="off" placeholder="Type a message..." required>
+          <button type="submit" aria-label="Send message">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </form>
+      </aside>
     </div>
 
     <footer class="meeting-controls" aria-label="Meeting controls">
@@ -49,6 +65,10 @@
       <button class="meeting-control" type="button" data-toggle-camera aria-pressed="false">
         <i class="fa-solid fa-video"></i>
         <span>Camera off</span>
+      </button>
+      <button class="meeting-control" type="button" data-toggle-screen aria-pressed="false">
+        <i class="fa-solid fa-display"></i>
+        <span>Share screen</span>
       </button>
       <button class="meeting-control meeting-control-danger" type="button" data-leave-meeting>
         <i class="fa-solid fa-phone-slash"></i>

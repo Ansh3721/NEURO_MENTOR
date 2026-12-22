@@ -56,6 +56,33 @@
               <span class="badge text-bg-warning ms-1"><%= outgoingPendingBookings %> requested</span>
             <% } %>
           </a>
+          <div class="dropdown notification-dropdown">
+            <button class="btn btn-light position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-notification-toggle>
+              <i class="fa-solid fa-bell"></i>
+              <span class="notification-count badge text-bg-danger" data-notification-count <%= unreadNotifications ? "" : "hidden" %>>
+                <%= unreadNotifications %>
+              </span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end notification-menu p-0">
+              <div class="notification-header">
+                <strong>Notifications</strong>
+                <button type="button" data-mark-all-read>Mark all read</button>
+              </div>
+              <div class="notification-list" data-notification-list>
+                <% if (!notifications.length) { %>
+                  <div class="notification-empty">No notifications yet.</div>
+                <% } else { %>
+                  <% notifications.forEach(notification => { %>
+                    <a class="notification-item <%= notification.read ? "" : "is-unread" %>" href="<%= notification.link || "/bookings" %>" data-notification-id="<%= notification._id %>">
+                      <strong><%= notification.title %></strong>
+                      <span><%= notification.message %></span>
+                      <small><%= new Date(notification.createdAt).toLocaleString() %></small>
+                    </a>
+                  <% }) %>
+                <% } %>
+              </div>
+            </div>
+          </div>
           <a href="/logout" class="btn btn-primary">Log Out</a>
         <% } %>
       </div>
