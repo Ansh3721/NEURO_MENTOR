@@ -59,6 +59,24 @@ For WebRTC connectivity, configure these optional variables:
 - `PUBLIC_TURN_CREDENTIAL` - TURN credential secret
 
 TURN credentials are needed by browsers and therefore are client-visible. Use short-lived credentials when your TURN provider supports them.
+
+### Vercel Socket.IO deployment
+
+Vercel serverless functions do not provide a persistent Socket.IO server for this application. The REST/EJS app can remain on Vercel, but deploy `app.js` and `socket/videoSocket.js` on a WebSocket-capable Node.js host.
+
+Set these variables on Vercel:
+
+- `SOCKET_SERVER_URL=https://your-socket-server.example.com`
+- `PUBLIC_APP_URL=https://your-vercel-app.example.com`
+- `FRONTEND_URL=https://your-vercel-app.example.com`
+
+Set `FRONTEND_URL` on the Socket.IO host to the Vercel frontend URL. Use the same MongoDB and session secret on both hosts.
+
+Start the dedicated signaling host with:
+
+```bash
+npm run start:socket
+```
 4.**Run the application**
   npm start
 

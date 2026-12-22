@@ -4,6 +4,7 @@ if(process.env.NODE_ENV != 'production'){
 
 const express = require("express");
 const app = express();
+app.set("trust proxy", 1);
 const http = require("http");
 const mongoose = require("mongoose");
 const  path = require("path");
@@ -89,6 +90,8 @@ const sessionOptions = {
         expires : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) ,
         maxAge :  7 * 24 * 60 * 60 * 1000 ,
         httpOnly : true,
+        secure : process.env.NODE_ENV === "production",
+        sameSite : process.env.NODE_ENV === "production" ? "none" : "lax",
     },   
 };
 
@@ -104,12 +107,17 @@ passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
 
 setupVideoSocket(httpServer, sessionMiddleware);
+app.httpServer = httpServer;
 
 app.use((req,res,next)=>{
     res.locals.success = req.flash("success");
     res.locals.error = req.flash("error");
     res.locals.currUser = req.user ;
-    res.locals.socketUrl = (process.env.PUBLIC_APP_URL || "").replace(/\/$/, "");
+    res.locals.socketUrl = (
+        process.env.SOCKET_SERVER_URL ||
+        process.env.PUBLIC_APP_URL ||
+        ""
+    ).replace(/\/$/, "");
     next();
 });
 

@@ -233,6 +233,12 @@
 
             role = meeting.role;
             socket = window.NeuroMentorSocket.connect();
+            socket.on('connect_error', (error) => {
+                showError(
+                    `Meeting signaling server unavailable: ${error.message}. ` +
+                    'Set SOCKET_SERVER_URL and deploy the Socket.IO server on a WebSocket-capable host.'
+                );
+            });
 
             const mediaReady = await getLocalMedia();
             if (!mediaReady) {

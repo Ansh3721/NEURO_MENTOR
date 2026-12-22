@@ -5,7 +5,7 @@
 
     function getSocket() {
         if (!window.io) {
-            throw new Error('Socket.IO client has not loaded.');
+            throw new Error('Socket.IO client has not loaded. Check the Socket.IO CDN script.');
         }
 
         if (!socket) {
